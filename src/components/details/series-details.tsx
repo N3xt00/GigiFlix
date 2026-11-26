@@ -43,6 +43,7 @@ export function SeriesDetails({ series }: SeriesDetailsProps) {
             src={backdropUrl}
             alt={series.name}
             fill
+            unoptimized
             className="object-cover w-full h-full"
           />
         </div>
@@ -56,6 +57,7 @@ export function SeriesDetails({ series }: SeriesDetailsProps) {
               alt={series.name}
               width={300}
               height={450}
+              unoptimized
               className="object-cover rounded-[var(--radius-card)] shadow-card"
             />
           ) : (

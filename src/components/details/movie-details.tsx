@@ -39,6 +39,7 @@ export function MovieDetails({ movie }: MovieDetailsProps) {
             src={backdropUrl}
             alt={movie.title}
             fill
+            unoptimized
             className="object-cover w-full h-full"
           />
         </div>
@@ -52,6 +53,7 @@ export function MovieDetails({ movie }: MovieDetailsProps) {
               alt={movie.title}
               width={300}
               height={450}
+              unoptimized
               className="object-cover rounded-[var(--radius-card)] shadow-card"
             />
           ) : (
