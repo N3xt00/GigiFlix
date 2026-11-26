@@ -54,4 +54,45 @@ describe('Supabase RLS migration', () => {
       .toLowerCase()
     expect(sql).toContain('auth.uid()')
   })
+
+  it('has INSERT RLS policy for profiles', () => {
+    const sql = require('fs')
+      .readFileSync('supabase/migrations/001_initial.sql', 'utf8')
+      .toLowerCase()
+    expect(sql).toContain('on profiles for insert')
+    expect(sql).toContain('with check (auth.uid() = user_id)')
+  })
+
+  it('has INSERT RLS policy for favorites', () => {
+    const sql = require('fs')
+      .readFileSync('supabase/migrations/001_initial.sql', 'utf8')
+      .toLowerCase()
+    expect(sql).toContain('on favorites for insert')
+    expect(sql).toContain('with check (auth.uid() = user_id)')
+  })
+
+  it('has INSERT RLS policy for watch_history', () => {
+    const sql = require('fs')
+      .readFileSync('supabase/migrations/001_initial.sql', 'utf8')
+      .toLowerCase()
+    expect(sql).toContain('on watch_history for insert')
+    expect(sql).toContain('with check (auth.uid() = user_id)')
+  })
+
+  it('has INSERT/UPDATE RLS policy for playback_progress', () => {
+    const sql = require('fs')
+      .readFileSync('supabase/migrations/001_initial.sql', 'utf8')
+      .toLowerCase()
+    expect(sql).toContain('on playback_progress for insert')
+    expect(sql).toContain('on playback_progress for update')
+    expect(sql).toContain('with check (auth.uid() = user_id)')
+  })
+
+  it('has DELETE RLS policy for user-owned rows', () => {
+    const sql = require('fs')
+      .readFileSync('supabase/migrations/001_initial.sql', 'utf8')
+      .toLowerCase()
+    expect(sql).toContain('for delete')
+    expect(sql).toContain('using (auth.uid() = user_id)')
+  })
 })

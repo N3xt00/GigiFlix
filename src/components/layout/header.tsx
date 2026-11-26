@@ -43,9 +43,13 @@ export function Header() {
           <div className="hidden md:flex">
             <NavLinks />
             <div className="ml-8 flex items-center gap-4">
-              <button className="text-text-secondary hover:text-text-primary transition-colors" aria-label="Pesquisar">
+              <Link
+                href="/search"
+                className="text-text-secondary hover:text-text-primary transition-colors"
+                aria-label="Pesquisar"
+              >
                 <Search size={18} strokeWidth={2} />
-              </button>
+              </Link>
               <Link href="/login" className="text-sm font-medium text-text-secondary hover:text-text-primary transition-colors">
                 Entrar
               </Link>
@@ -57,9 +61,13 @@ export function Header() {
 
           {/* Mobile */}
           <div className="md:hidden flex items-center gap-3">
-            <button className="text-text-secondary hover:text-text-primary transition-colors" aria-label="Pesquisar">
+            <Link
+              href="/search"
+              className="text-text-secondary hover:text-text-primary transition-colors"
+              aria-label="Pesquisar"
+            >
               <Search size={18} strokeWidth={2} />
-            </button>
+            </Link>
             <MobileMenu />
           </div>
         </div>

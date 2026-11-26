@@ -1,3 +1,4 @@
+import { Header } from '@/components/layout/header'
 import { Hero } from '@/components/hero/hero'
 import { Section } from '@/components/catalog/section'
 
@@ -14,7 +15,8 @@ const FEATURED = {
 
 export default function HomePage() {
   return (
-    <div className="min-h-screen bg-background-primary">
+    <div className="min-h-screen bg-background-primary pt-20">
+      <Header />
       <Hero
         backdropPath={FEATURED.backdropPath}
         title={FEATURED.title}

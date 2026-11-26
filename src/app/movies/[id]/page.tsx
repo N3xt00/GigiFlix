@@ -1,4 +1,5 @@
 import { MovieDetails } from '@/components/details/movie-details'
+import type { Metadata } from 'next'
 
 const MOCK_MOVIE = {
   id: 550,
@@ -23,6 +24,18 @@ const MOCK_MOVIE = {
       { key: 'abc123', name: 'Trailer oficial', site: 'YouTube' },
     ],
   },
+}
+
+export function metadata({ params }: { params: { id: string } }): Metadata {
+  return {
+    title: `${MOCK_MOVIE.title} | Streaming Premium`,
+    description: MOCK_MOVIE.overview,
+    openGraph: {
+      title: MOCK_MOVIE.title,
+      description: MOCK_MOVIE.overview,
+      type: 'video.movie',
+    },
+  }
 }
 
 export default function MovieDetailPage({

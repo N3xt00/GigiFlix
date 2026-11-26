@@ -1,4 +1,5 @@
 import { SeriesDetails } from '@/components/details/series-details'
+import type { Metadata } from 'next'
 
 const MOCK_SERIES = {
   id: 1399,
@@ -27,6 +28,18 @@ const MOCK_SERIES = {
     { id: 2, name: 'O Caminho do Rei', overview: 'Segundo episódio da temporada 1', season_number: 1, episode_number: 2, air_date: '2011-04-24', runtime: 56, still_path: null },
     { id: 3, name: 'Lorde Snow', overview: 'Terceiro episódio da temporada 1', season_number: 1, episode_number: 3, air_date: '2011-05-01', runtime: 56, still_path: null },
   ],
+}
+
+export function metadata({ params }: { params: { id: string } }): Metadata {
+  return {
+    title: `${MOCK_SERIES.name} | Streaming Premium`,
+    description: MOCK_SERIES.overview,
+    openGraph: {
+      title: MOCK_SERIES.name,
+      description: MOCK_SERIES.overview,
+      type: 'video.tv_show',
+    },
+  }
 }
 
 export default function SeriesDetailPage({
