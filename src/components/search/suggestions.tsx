@@ -49,6 +49,7 @@ export function Suggestions({ results, onSelect, loading }: SuggestionsProps) {
                 alt={title}
                 width={40}
                 height={60}
+                unoptimized
                 className="object-cover rounded-sm"
                 fill={false}
               />

@@ -31,6 +31,7 @@ export function SeriesCard({ series }: SeriesCardProps) {
             src={posterUrl}
             alt={series.name}
             fill
+            unoptimized
             className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-200"
           />
         ) : (

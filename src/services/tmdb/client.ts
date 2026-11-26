@@ -25,6 +25,11 @@ class TmdbClient {
 
     const url = new URL(`${this.baseUrl}${path}`)
 
+    // TMDB API Key v3: enviar como query param api_key
+    if (tmdbConfig.apiKey) {
+      url.searchParams.set('api_key', tmdbConfig.apiKey)
+    }
+
     if (params) {
       for (const [key, value] of Object.entries(params)) {
         url.searchParams.set(key, String(value))
@@ -32,7 +37,6 @@ class TmdbClient {
     }
 
     const headers: HeadersInit = {
-      Authorization: `Bearer ${tmdbConfig.apiKey}`,
       'Content-Type': 'application/json',
     }
 

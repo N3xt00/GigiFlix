@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { tmdbClient } from '@/services/tmdb/client'
 
+const env = vi.hoisted(() => {
+  process.env.TMDB_API_KEY = 'test_api_key_123'
+  return { TMDB_API_KEY: 'test_api_key_123' }
+})
+
 describe('TMDB client', () => {
   const originalFetch = globalThis.fetch
   let fetchMock: ReturnType<typeof vi.fn>
@@ -25,8 +30,11 @@ describe('TMDB client', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining('/3/movie/popular'),
-      expect.objectContaining({ headers: expect.objectContaining({ Authorization: expect.stringContaining('Bearer') }) })
+      expect.objectContaining({ headers: expect.objectContaining({ 'Content-Type': 'application/json' }) })
     )
+    // Verifica que api_key está na URL (formato v3)
+    const calledUrl = (fetchMock as any).mock.calls[0][0]
+    expect(calledUrl).toContain('api_key=')
     expect(Array.isArray(data.results)).toBe(true)
   })
 

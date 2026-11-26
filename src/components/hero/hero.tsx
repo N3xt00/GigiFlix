@@ -1,3 +1,6 @@
+'use client'
+
+import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { tmdbConfig } from '@/config/tmdb'
@@ -25,10 +28,11 @@ export function Hero({
   const backdropUrl = backdropPath
     ? `${tmdbConfig.imageBaseUrl}/w1280${backdropPath}`
     : null
+  const [imageFailed, setImageFailed] = useState(false)
 
   return (
     <div className="relative w-full h-[75vh] min-h-[600px]">
-      {backdropUrl ? (
+      {backdropUrl && !imageFailed ? (
         <Image
           src={backdropUrl}
           alt={title}
@@ -36,9 +40,12 @@ export function Hero({
           sizes="100vw"
           className="object-cover w-full h-full"
           priority
+          unoptimized
+          onError={() => setImageFailed(true)}
         />
       ) : (
         <div className="w-full h-full bg-background-secondary flex items-center justify-center">
+          <div className="w-full h-full bg-gradient-to-br from-accent-primary/20 via-background-card to-background-secondary" />
           <p className="text-text-muted">Sem imagem disponível</p>
         </div>
       )}
