@@ -89,7 +89,7 @@ export function MovieDetails({ movie }: MovieDetailsProps) {
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-text-primary mb-3">Elenco</h3>
             <div className="flex gap-3 overflow-x-auto no-scrollbar">
-              {movie.cast.slice(0, 6).map((member) => (
+              {(movie.cast ?? []).slice(0, 6).map((member) => (
                 <span key={member.name} className="text-sm text-text-secondary">
                   {member.name}
                 </span>
@@ -97,13 +97,13 @@ export function MovieDetails({ movie }: MovieDetailsProps) {
             </div>
           </div>
 
-          {movie.director.length > 0 && (
+          {(movie.director ?? []).length > 0 && (
             <div className="mb-6">
               <h3 className="text-lg font-semibold text-text-primary mb-3">
                 Direção
               </h3>
               <p className="text-sm text-text-secondary">
-                {movie.director.map((d) => d.name).join(', ')}
+                {(movie.director ?? []).map((d) => d.name).join(', ')}
               </p>
             </div>
           )}
@@ -126,13 +126,13 @@ export function MovieDetails({ movie }: MovieDetailsProps) {
             </button>
           </div>
 
-          {movie.videos.results.length > 0 && (
+          {(movie.videos?.results ?? []).length > 0 && (
             <div className="mt-8">
               <h3 className="text-lg font-semibold text-text-primary mb-3">
                 Trailer
               </h3>
               <p className="text-sm text-text-secondary">
-                {movie.videos.results[0].name}
+                {(movie.videos?.results ?? [])[0].name}
               </p>
             </div>
           )}

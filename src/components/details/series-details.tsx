@@ -71,7 +71,7 @@ export function SeriesDetails({ series }: SeriesDetailsProps) {
           <div className="flex items-center gap-2 mb-2">
             <span className="text-xs text-text-muted">{year}</span>
             <span className="w-1 h-0.5 bg-text-muted rounded-full" />
-            {series.genres.map((g) => (
+            {(series.genres ?? []).map((g) => (
               <span key={g.name} className="text-xs text-text-muted">
                 · {g.name}
               </span>
@@ -92,7 +92,7 @@ export function SeriesDetails({ series }: SeriesDetailsProps) {
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-text-primary mb-3">Temporadas</h3>
             <div className="flex gap-2 overflow-x-auto no-scrollbar mb-6">
-              {series.seasons.map((s) => (
+              {(series.seasons ?? []).map((s) => (
                 <button
                   key={s.season_number}
                   onClick={() => setSelectedSeason(s.season_number)}
@@ -114,7 +114,7 @@ export function SeriesDetails({ series }: SeriesDetailsProps) {
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-text-primary mb-3">Episódios</h3>
             <div className="flex flex-col gap-3">
-              {series.episodes
+              {(series.episodes ?? [])
                 .filter((e) => e.season_number === selectedSeason)
                 .map((ep) => (
                   <div
