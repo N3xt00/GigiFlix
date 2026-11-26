@@ -1,0 +1,159 @@
+'use client'
+
+import Link from 'next/link'
+import Image from 'next/image'
+import { Play, Heart, Share2 } from 'lucide-react'
+import { tmdbConfig } from '@/config/tmdb'
+import { useState } from 'react'
+
+interface SeriesDetailsProps {
+  series: {
+    id: number | string
+    name: string
+    original_name: string
+    overview: string
+    poster_path: string | null
+    backdrop_path: string | null
+    first_air_date: string
+    vote_average: number
+    genres: { name: string }[]
+    cast: { name: string; character: string }[]
+    creator: { name: string }[]
+    seasons: { season_number: number; name: string; poster_path: string | null }[]
+    currentSeason: number
+    episodes: { id: number; name: string; overview: string; season_number: number; episode_number: number; air_date: string; runtime: number | null; still_path: string | null }[]
+  }
+}
+
+export function SeriesDetails({ series }: SeriesDetailsProps) {
+  const year = series.first_air_date ? new Date(series.first_air_date).getFullYear() : ''
+  const posterUrl = series.poster_path
+    ? `${tmdbConfig.imageBaseUrl}/w500${series.poster_path}`
+    : null
+  const backdropUrl = series.backdrop_path
+    ? `${tmdbConfig.imageBaseUrl}/w1280${series.backdrop_path}`
+    : null
+  const [selectedSeason, setSelectedSeason] = useState(series.currentSeason)
+
+  return (
+    <div className="container-cinematic py-12">
+      {backdropUrl && (
+        <div className="relative h-64 rounded-[var(--radius-card)] overflow-hidden border border-border-subtle bg-background-card mb-8">
+          <Image
+            src={backdropUrl}
+            alt={series.name}
+            fill
+            className="object-cover w-full h-full"
+          />
+        </div>
+      )}
+
+      <div className="flex flex-col lg:flex-row gap-8">
+        <div className="lg:w-1/3">
+          {posterUrl ? (
+            <Image
+              src={posterUrl}
+              alt={series.name}
+              width={300}
+              height={450}
+              className="object-cover rounded-[var(--radius-card)] shadow-card"
+            />
+          ) : (
+            <div className="w-64 h-96 bg-background-card border border-border-subtle rounded-[var(--radius-card)] flex items-center justify-center">
+              <span className="text-text-muted">Sem pôster</span>
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-xs text-text-muted">{year}</span>
+            <span className="w-1 h-0.5 bg-text-muted rounded-full" />
+            {series.genres.map((g) => (
+              <span key={g.name} className="text-xs text-text-muted">
+                · {g.name}
+              </span>
+            ))}
+          </div>
+          <h1 className="text-3xl md:text-4xl font-bold text-text-primary mb-4">
+            {series.name}
+          </h1>
+          {series.original_name && series.original_name !== series.name && (
+            <p className="text-text-secondary text-sm mb-6">
+              {series.original_name}
+            </p>
+          )}
+          <p className="text-text-secondary leading-relaxed mb-8">
+            {series.overview}
+          </p>
+
+          <div className="mb-6">
+            <h3 className="text-lg font-semibold text-text-primary mb-3">Temporadas</h3>
+            <div className="flex gap-2 overflow-x-auto no-scrollbar mb-6">
+              {series.seasons.map((s) => (
+                <button
+                  key={s.season_number}
+                  onClick={() => setSelectedSeason(s.season_number)}
+                  data-season={s.season_number}
+                  className={`
+                    px-4 py-2 rounded bg-background-card border border-border-subtle
+                    text-sm ${selectedSeason === s.season_number
+                      ? 'bg-accent-primary text-white'
+                      : 'text-text-secondary hover:text-text-primary'
+                    } transition-colors
+                  `}
+                >
+                  Temporada {s.season_number}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-6">
+            <h3 className="text-lg font-semibold text-text-primary mb-3">Episódios</h3>
+            <div className="flex flex-col gap-3">
+              {series.episodes
+                .filter((e) => e.season_number === selectedSeason)
+                .map((ep) => (
+                  <div
+                    key={ep.id}
+                    className="flex gap-4 p-3 bg-background-card border border-border-subtle rounded-[var(--radius)]"
+                  >
+                    <div className="flex-shrink-0 w-20 h-28 rounded-md bg-background-secondary flex items-center justify-center">
+                      <span className="text-[10px] text-text-muted">{ep.episode_number}</span>
+                    </div>
+                    <div className="flex-1">
+                      <h4 className="font-medium text-text-primary">{ep.name}</h4>
+                      <p className="text-sm text-text-muted line-clamp-2">{ep.overview}</p>
+                      <div className="flex items-center gap-2 text-xs text-text-muted mt-1">
+                        <span>{ep.air_date}</span>
+                        {ep.runtime && <span>· {ep.runtime} min</span>}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+
+          <div className="flex gap-4">
+            <button className="btn-primary px-8 py-3 flex items-center gap-2">
+              <Play size={18} strokeWidth={2} /> Assistir
+            </button>
+            <button
+              className="btn-ghost px-8 py-3 flex items-center gap-2"
+              aria-label="Favoritar"
+            >
+              <Heart size={18} strokeWidth={2} /> Minha lista
+            </button>
+            <button
+              className="btn-ghost px-8 py-3 flex items-center gap-2"
+              aria-label="Compartilhar"
+            >
+              <Share2 size={18} strokeWidth={2} /> Compartilhar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

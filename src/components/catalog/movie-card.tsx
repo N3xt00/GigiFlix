@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Image } from 'next/image'
+import Image from 'next/image'
 import { Heart, Play } from 'lucide-react'
 import { tmdbConfig } from '@/config/tmdb'
 import { cn } from '@/lib/utils'

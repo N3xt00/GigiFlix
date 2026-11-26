@@ -1,15 +1,3 @@
-export type Tables<'tableName'> = tableName extends 'profiles'
-  ? Profile
-  : tableName extends 'favorites'
-    ? Favorite
-    : tableName extends 'watch_history'
-      ? WatchHistory
-      : tableName extends 'playback_progress'
-        ? PlaybackProgress
-        : tableName extends 'user_preferences'
-          ? UserPreference
-          : never
-
 export interface Profile {
   id: string
   user_id: string
