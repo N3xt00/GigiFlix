@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Hls from 'hls.js'
 import {
   Play,
@@ -10,8 +10,13 @@ import {
   Maximize,
   Minimize2,
 } from 'lucide-react'
-import { savePlaybackProgress } from '@/services/video/playback'
+import { savePlaybackProgress, getPlaybackProgress } from '@/services/video/playback'
 import type { VideoSource } from '@/lib/video-provider'
+import { KeyboardShortcuts } from '@/components/player/keyboard-shortcuts'
+import { PiPButton } from '@/components/player/pip-button'
+import { QualitySelector } from '@/components/player/quality-selector'
+import { ContinueWatching } from '@/components/player/continue-watching'
+import { tmdbConfig } from '@/config/tmdb'
 
 interface VideoPlayerProps {
   source: VideoSource
@@ -21,6 +26,9 @@ interface VideoPlayerProps {
   episodeId?: string | null
   seasonNumber?: number | null
   episodeNumber?: number | null
+  startTime?: number | null
+  posterPath?: string | null
+  title?: string
 }
 
 export function VideoPlayer({
@@ -31,6 +39,9 @@ export function VideoPlayer({
   episodeId = null,
   seasonNumber = null,
   episodeNumber = null,
+  startTime = null,
+  posterPath = null,
+  title = '',
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const hlsRef = useRef<Hls | null>(null)
@@ -45,6 +56,14 @@ export function VideoPlayer({
   const [showControls, setShowControls] = useState(true)
   const [volume, setVolumeState] = useState(1)
   const [hasMetaData, setHasMetaData] = useState(false)
+  const [showResume, setShowResume] = useState(false)
+  const [qualities, setQualities] = useState<{ label: string; value: string | number }[]>([
+    { label: 'Auto', value: 'auto' },
+    { label: '1080p', value: 1080 },
+    { label: '720p', value: 720 },
+    { label: '480p', value: 480 },
+  ])
+  const [currentQuality, setCurrentQuality] = useState<string | number>('auto')
 
   const togglePlay = useCallback(() => {
     const video = videoRef.current
@@ -52,6 +71,16 @@ export function VideoPlayer({
     if (video.paused) video.play()
     else video.pause()
   }, [])
+
+  const seekBackward = useCallback(() => {
+    const video = videoRef.current
+    if (video) video.currentTime = Math.max(0, video.currentTime - 10)
+  }, [])
+
+  const seekForward = useCallback(() => {
+    const video = videoRef.current
+    if (video) video.currentTime = Math.min(duration, video.currentTime + 10)
+  }, [duration])
 
   const toggleMute = useCallback(() => {
     const video = videoRef.current
@@ -129,6 +158,10 @@ export function VideoPlayer({
     const handleLoadedMetadata = () => {
       setDuration(video.duration || 0)
       setHasMetaData(true)
+      // Se houver tempo salvo e for o início, mostrar banner de retomar
+      if (startTime && startTime > 10000 && startTime < video.duration * 1000 * 0.9) {
+        setShowResume(true)
+      }
     }
 
     const handleTimeUpdate = () => {
@@ -138,7 +171,10 @@ export function VideoPlayer({
 
     const handlePlay = () => setIsPlaying(true)
     const handlePause = () => setIsPlaying(false)
-    const handleEnded = () => setIsPlaying(false)
+    const handleEnded = () => {
+      setIsPlaying(false)
+      setShowResume(false)
+    }
 
     video.addEventListener('loadedmetadata', handleLoadedMetadata)
     video.addEventListener('timeupdate', handleTimeUpdate)
@@ -155,7 +191,7 @@ export function VideoPlayer({
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
       if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current)
     }
-  }, [userId, contentType, contentId, episodeId, seasonNumber, episodeNumber, scheduleSave])
+  }, [userId, contentType, contentId, episodeId, seasonNumber, episodeNumber, scheduleSave, startTime])
 
   useEffect(() => {
     const video = videoRef.current
@@ -209,6 +245,17 @@ export function VideoPlayer({
     }
   }, [])
 
+  const handleResume = () => {
+    if (startTime) {
+      const video = videoRef.current
+      if (video) video.currentTime = startTime / 1000
+    }
+    setShowResume(false)
+    setIsPlaying(true)
+  }
+
+  const handleDismissResume = () => setShowResume(false)
+
   const progressPercent = duration ? (currentTime / duration) * 100 : 0
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60)
@@ -221,6 +268,31 @@ export function VideoPlayer({
       ref={containerRef}
       className="relative w-full bg-black rounded-[var(--radius-card)] overflow-hidden"
     >
+      <KeyboardShortcuts
+        onPlayPause={togglePlay}
+        onSeekForward={seekForward}
+        onSeekBackward={seekBackward}
+        onVolumeUp={() => setVolumeLevel(Math.min(1, volume + 0.1))}
+        onVolumeDown={() => setVolumeLevel(Math.max(0, volume - 0.1))}
+        onToggleMute={toggleMute}
+        onToggleFullscreen={toggleFullscreen}
+        enabled={true}
+      />
+
+      {showResume && (
+        <ContinueWatching
+          title={title}
+          posterPath={posterPath}
+          currentTime={startTime || 0}
+          duration={duration}
+          contentId={contentId}
+          contentType={contentType}
+          onResume={handleResume}
+          onDismiss={handleDismissResume}
+          tmdbConfig={tmdbConfig}
+        />
+      )}
+
       <video
         ref={videoRef}
         className="w-full h-full object-cover"
@@ -270,6 +342,14 @@ export function VideoPlayer({
                     }}
                   />
                 </div>
+
+                <QualitySelector
+                  currentQuality={currentQuality}
+                  qualities={qualities}
+                  onQualityChange={setCurrentQuality}
+                />
+
+                <PiPButton videoRef={videoRef} enabled={true} />
 
                 <button
                   onClick={toggleFullscreen}

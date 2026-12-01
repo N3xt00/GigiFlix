@@ -24,6 +24,15 @@ export async function GET(request: Request) {
       const data = await tmdbClient.searchMulti(query, parseInt(page))
       return NextResponse.json(data)
     }
+    if (endpoint === 'tv-season') {
+      const tvId = searchParams.get('tvId')
+      const seasonNumber = searchParams.get('seasonNumber')
+      if (!tvId || !seasonNumber) {
+        return NextResponse.json({ error: 'tvId and seasonNumber required' }, { status: 400 })
+      }
+      const data = await tmdbClient.getTVSeason(tvId, parseInt(seasonNumber))
+      return NextResponse.json(data)
+    }
 
     return NextResponse.json({ error: 'Unknown endpoint' }, { status: 400 })
   } catch (error) {

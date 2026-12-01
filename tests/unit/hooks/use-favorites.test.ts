@@ -15,6 +15,10 @@ const mockQuery = {
 const mockSupabase = {
   auth: {
     getUser: vi.fn(),
+    getSession: vi.fn(),
+    onAuthStateChange: vi.fn(() => ({
+      data: { subscription: { unsubscribe: vi.fn() } },
+    })),
   },
   from: vi.fn(() => mockQuery),
 }
@@ -23,6 +27,14 @@ let mockFavoritesData: any[] = []
 
 vi.mock('@/services/supabase/browser', () => ({
   createBrowserClientSupabase: vi.fn(() => mockSupabase),
+}))
+
+vi.mock('@/config/supabase', () => ({
+  supabaseConfig: {
+    url: 'https://test.supabase.co',
+    anonKey: 'test-anon-key',
+    serviceRoleKey: 'test-service-role',
+  },
 }))
 
 describe('useFavorites', () => {
@@ -35,8 +47,8 @@ describe('useFavorites', () => {
   })
 
   it('carrega lista de favoritos do usuário autenticado', async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({
-      data: { user: { id: 'user-1' } },
+    mockSupabase.auth.getSession.mockResolvedValue({
+      data: { session: { user: { id: 'user-1' } } },
       error: null,
     })
     mockFavoritesData = [
@@ -67,8 +79,8 @@ describe('useFavorites', () => {
   })
 
   it('não carrega favoritos se não houver usuário', async () => {
-    mockSupabase.auth.getUser.mockResolvedValue({
-      data: { user: null },
+    mockSupabase.auth.getSession.mockResolvedValue({
+      data: { session: null },
       error: null,
     })
 

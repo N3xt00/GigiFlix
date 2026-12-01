@@ -1,7 +1,33 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { MovieCard } from '@/components/catalog/movie-card'
 import { SeriesCard } from '@/components/catalog/series-card'
+import { ToastProvider } from '@/components/ui/toast'
+
+// Mock Supabase browser client so cards render without real env vars
+const mockSupabase = {
+  auth: {
+    getUser: vi.fn().mockResolvedValue({ data: { user: null } }),
+  },
+  from: vi.fn().mockReturnThis(),
+  select: vi.fn().mockReturnThis(),
+  eq: vi.fn().mockReturnThis(),
+  maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
+  insert: vi.fn().mockResolvedValue({ error: null }),
+  delete: vi.fn().mockReturnThis(),
+}
+
+vi.mock('@/services/supabase/browser', () => ({
+  createBrowserClientSupabase: vi.fn(() => mockSupabase),
+}))
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 const baseMovie = {
   id: 550,
@@ -25,7 +51,11 @@ const baseSeries = {
 
 describe('MovieCard', () => {
   it('shows fallback when poster is missing and does not invent ratings', () => {
-    render(<MovieCard movie={baseMovie as any} />)
+    render(
+      <ToastProvider>
+        <MovieCard movie={baseMovie as any} />
+      </ToastProvider>,
+    )
     expect(screen.getByText(/sem pôster/i)).toBeInTheDocument()
     // Should not show invented full-star ratings
     expect(screen.queryByText(/★★★★★/)).not.toBeInTheDocument()
@@ -34,7 +64,11 @@ describe('MovieCard', () => {
 
 describe('SeriesCard', () => {
   it('shows fallback when poster is missing and does not invent ratings', () => {
-    render(<SeriesCard series={baseSeries as any} />)
+    render(
+      <ToastProvider>
+        <SeriesCard series={baseSeries as any} />
+      </ToastProvider>,
+    )
     expect(screen.getByText(/sem pôster/i)).toBeInTheDocument()
     expect(screen.queryByText(/★★★★★/)).not.toBeInTheDocument()
   })

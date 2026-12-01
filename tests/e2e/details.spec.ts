@@ -2,12 +2,12 @@ import { test, expect } from '@playwright/test'
 
 test('movie detail page renders title and overview', async ({ page }) => {
   await page.goto('/movies/550')
-  await expect(page.getByText(/clube da luta/i)).toBeVisible()
+  await expect(page.getByRole('heading', { name: /clube da luta/i })).toBeVisible()
 })
 
 test('series detail page renders title and seasons', async ({ page }) => {
   await page.goto('/series/1399')
-  await expect(page.getByText(/game of thrones/i)).toBeVisible()
+  await expect(page.getByRole('heading', { name: /game of thrones/i })).toBeVisible()
 })
 
 test('switching season updates episode list without reload', async ({ page }) => {

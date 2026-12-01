@@ -2,6 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
+@import url('https://fonts.googleapis.com/css2?family=Excon:wght@400;500;600;700&display=swap');
+
 @layer base {
   :root {
     /* Paleta oficial — spec §2 */
@@ -17,7 +19,7 @@
     --border-subtle: #272A30;
 
     /* Tipografia */
-    --font-sans: 'Inter', sans-serif;
+    --font-sans: 'Excon', sans-serif;
 
     /* Espaçamentos */
     --space-1: 0.25rem;
@@ -52,6 +54,8 @@
     --z-header: 50;
     --z-player: 60;
     --z-modal: 70;
+    --z-dropdown: 80;
+    --z-toast: 90;
   }
 
   .dark {
@@ -125,6 +129,69 @@
 
   .text-balance {
     text-wrap: balance;
+  }
+
+  /* Toast animations */
+  @keyframes slide-in-from-bottom-2 {
+    from {
+      opacity: 0;
+      transform: translateY(1rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes slide-in-from-top-2 {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .animate-in {
+    animation-duration: var(--transition-base);
+    animation-fill-mode: both;
+  }
+  .slide-in-from-bottom-2 {
+    animation-name: slide-in-from-bottom-2;
+  }
+  .slide-in-from-top-2 {
+    animation-name: slide-in-from-top-2;
+  }
+  .fade-in {
+    animation-name: fade-in;
+  }
+
+  /* Skeleton pulse */
+  @keyframes pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.5;
+    }
+  }
+  .animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  /* Focus visible for accessibility */
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
   }
 }
 

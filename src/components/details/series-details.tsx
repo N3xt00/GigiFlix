@@ -1,10 +1,14 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { Play, Heart, Share2 } from 'lucide-react'
 import { tmdbConfig } from '@/config/tmdb'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Breadcrumb } from '@/components/navigation/breadcrumb'
+import { BackToTop } from '@/components/layout/back-to-top'
+import { CastList } from './cast-list'
 
 interface SeriesDetailsProps {
   series: {
@@ -17,15 +21,15 @@ interface SeriesDetailsProps {
     first_air_date: string
     vote_average: number
     genres: { name: string }[]
-    cast: { name: string; character: string }[]
-    creator: { name: string }[]
     seasons: { season_number: number; name: string; poster_path: string | null }[]
     currentSeason: number
     episodes: { id: number; name: string; overview: string; season_number: number; episode_number: number; air_date: string; runtime: number | null; still_path: string | null }[]
   }
+  cast: { id: number; name: string; character: string; profile_path: string | null }[]
 }
 
-export function SeriesDetails({ series }: SeriesDetailsProps) {
+export function SeriesDetails({ series, cast }: SeriesDetailsProps) {
+  const router = useRouter()
   const year = series.first_air_date ? new Date(series.first_air_date).getFullYear() : ''
   const posterUrl = series.poster_path
     ? `${tmdbConfig.imageBaseUrl}/w500${series.poster_path}`
@@ -34,6 +38,29 @@ export function SeriesDetails({ series }: SeriesDetailsProps) {
     ? `${tmdbConfig.imageBaseUrl}/w1280${series.backdrop_path}`
     : null
   const [selectedSeason, setSelectedSeason] = useState(series.currentSeason)
+  const [episodes, setEpisodes] = useState(series.episodes ?? [])
+
+  // Carrega os episódios da temporada selecionada via proxy do servidor (evita CORS do TMDB no browser)
+  useEffect(() => {
+    let cancelled = false
+    const loadEpisodes = async () => {
+      try {
+        const res = await fetch(
+          `/api/tmdb?endpoint=tv-season&tvId=${series.id}&seasonNumber=${selectedSeason}`
+        )
+        if (!cancelled && res.ok) {
+          const data = await res.json()
+          setEpisodes((data.episodes ?? []).map((ep: any) => ({ ...ep, air_date: ep.air_date ?? '' })))
+        } else if (!cancelled) {
+          setEpisodes([])
+        }
+      } catch {
+        if (!cancelled) setEpisodes([])
+      }
+    }
+    loadEpisodes()
+    return () => { cancelled = true }
+  }, [series.id, selectedSeason])
 
   return (
     <div className="container-cinematic py-12">
@@ -48,6 +75,11 @@ export function SeriesDetails({ series }: SeriesDetailsProps) {
           />
         </div>
       )}
+      <Breadcrumb items={[
+        { label: 'Início', href: '/' },
+        { label: 'Séries', href: '/series' },
+        { label: series.name },
+      ]} />
 
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="lg:w-1/3">
@@ -89,6 +121,8 @@ export function SeriesDetails({ series }: SeriesDetailsProps) {
             {series.overview}
           </p>
 
+          <CastList cast={cast} />
+
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-text-primary mb-3">Temporadas</h3>
             <div className="flex gap-2 overflow-x-auto no-scrollbar mb-6">
@@ -114,8 +148,7 @@ export function SeriesDetails({ series }: SeriesDetailsProps) {
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-text-primary mb-3">Episódios</h3>
             <div className="flex flex-col gap-3">
-              {(series.episodes ?? [])
-                .filter((e) => e.season_number === selectedSeason)
+              {(episodes ?? [])
                 .map((ep) => (
                   <div
                     key={ep.id}
@@ -138,7 +171,10 @@ export function SeriesDetails({ series }: SeriesDetailsProps) {
           </div>
 
           <div className="flex gap-4">
-            <button className="btn-primary px-8 py-3 flex items-center gap-2">
+            <button
+              onClick={() => router.push(`/watch/${series.id}`)}
+              className="btn-primary px-8 py-3 flex items-center gap-2"
+            >
               <Play size={18} strokeWidth={2} /> Assistir
             </button>
             <button
@@ -156,6 +192,7 @@ export function SeriesDetails({ series }: SeriesDetailsProps) {
           </div>
         </div>
       </div>
+      <BackToTop />
     </div>
   )
 }

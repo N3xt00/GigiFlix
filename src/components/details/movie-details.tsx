@@ -1,7 +1,13 @@
+'use client'
+
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { Play, Heart, Share2 } from 'lucide-react'
 import { tmdbConfig } from '@/config/tmdb'
+import { Breadcrumb } from '@/components/navigation/breadcrumb'
+import { BackToTop } from '@/components/layout/back-to-top'
+import { CastList } from './cast-list'
 
 interface MovieDetailsProps {
   movie: {
@@ -15,13 +21,13 @@ interface MovieDetailsProps {
     runtime: number | null
     vote_average: number
     genres: { name: string }[]
-    cast: { name: string; character: string }[]
-    director: { name: string }[]
     videos: { results: { key: string; name: string; site: string }[] }
   }
+  cast: { id: number; name: string; character: string; profile_path: string | null }[]
 }
 
-export function MovieDetails({ movie }: MovieDetailsProps) {
+export function MovieDetails({ movie, cast }: MovieDetailsProps) {
+  const router = useRouter()
   const year = movie.release_date ? new Date(movie.release_date).getFullYear() : ''
   const runtime = movie.runtime ? `${movie.runtime} min` : ''
   const posterUrl = movie.poster_path
@@ -44,6 +50,11 @@ export function MovieDetails({ movie }: MovieDetailsProps) {
           />
         </div>
       )}
+      <Breadcrumb items={[
+        { label: 'Início', href: '/' },
+        { label: 'Filmes', href: '/movies' },
+        { label: movie.title },
+      ]} />
 
       <div className="flex flex-col lg:flex-row gap-8">
         <div className="lg:w-1/3">
@@ -86,30 +97,13 @@ export function MovieDetails({ movie }: MovieDetailsProps) {
             {movie.overview}
           </p>
 
-          <div className="mb-6">
-            <h3 className="text-lg font-semibold text-text-primary mb-3">Elenco</h3>
-            <div className="flex gap-3 overflow-x-auto no-scrollbar">
-              {(movie.cast ?? []).slice(0, 6).map((member) => (
-                <span key={member.name} className="text-sm text-text-secondary">
-                  {member.name}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {(movie.director ?? []).length > 0 && (
-            <div className="mb-6">
-              <h3 className="text-lg font-semibold text-text-primary mb-3">
-                Direção
-              </h3>
-              <p className="text-sm text-text-secondary">
-                {(movie.director ?? []).map((d) => d.name).join(', ')}
-              </p>
-            </div>
-          )}
+          <CastList cast={cast} />
 
           <div className="flex gap-4">
-            <button className="btn-primary px-8 py-3 flex items-center gap-2">
+            <button
+              onClick={() => router.push(`/watch/${movie.id}`)}
+              className="btn-primary px-8 py-3 flex items-center gap-2"
+            >
               <Play size={18} strokeWidth={2} /> Assistir
             </button>
             <button
@@ -138,6 +132,7 @@ export function MovieDetails({ movie }: MovieDetailsProps) {
           )}
         </div>
       </div>
+      <BackToTop />
     </div>
   )
 }

@@ -1,5 +1,7 @@
+import { SidebarNav } from '@/components/navigation/sidebar-nav'
 import { createServerClientSupabase } from '@/services/supabase/server'
 import { testVideoProvider } from '@/services/video/test-provider'
+import { getPlaybackProgress } from '@/services/video/playback'
 import { VideoPlayer } from '@/components/player/video-player'
 
 interface WatchPageProps {
@@ -16,10 +18,21 @@ export default async function WatchPage({
   const episodeId = searchParams.episode || null
 
   let userId: string | undefined
+  let savedProgress: number | null = null
   try {
     const supabase = createServerClientSupabase()
     const { data } = await supabase.auth.getUser()
     userId = data.user?.id
+
+    if (userId) {
+      const progress = await getPlaybackProgress({
+        userId,
+        contentType,
+        contentId,
+        episodeId,
+      })
+      savedProgress = progress?.current_time_ms ?? null
+    }
   } catch {
     // Sem sessão ativa — o player roda sem persistência de progresso
   }
@@ -45,8 +58,9 @@ export default async function WatchPage({
   }
 
   return (
-    <div className="min-h-screen bg-background-primary">
-      <div className="container-cinematic py-6">
+    <div className="min-h-screen bg-background-primary lg:ml-64">
+      <SidebarNav />
+      <div className="py-6">
         <div className="flex items-center gap-2 mb-6">
           <span className="text-text-secondary text-sm uppercase tracking-wider">
             {contentType === 'movie' ? 'Filme' : 'Série'}
@@ -59,6 +73,7 @@ export default async function WatchPage({
           contentType={contentType}
           userId={userId}
           episodeId={episodeId}
+          startTime={savedProgress}
         />
       </div>
     </div>

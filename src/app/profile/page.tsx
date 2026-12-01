@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { createBrowserClientSupabase } from '@/services/supabase/browser'
+import { SidebarNav } from '@/components/navigation/sidebar-nav'
+import { Breadcrumb } from '@/components/navigation/breadcrumb'
+import { BackToTop } from '@/components/layout/back-to-top'
 import type { Profile } from '@/types/supabase'
 
 export default function ProfilePage() {
@@ -78,8 +81,10 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background-primary">
-      <div className="container-cinematic py-12">
+    <div className="min-h-screen bg-background-primary lg:ml-64">
+      <SidebarNav />
+      <div className="py-12">
+        <Breadcrumb items={[{ label: 'Início', href: '/' }, { label: 'Perfil' }]} />
         <div className="flex items-center gap-4 mb-8">
           <Link href="/" className="text-text-muted hover:text-text-primary">
             ← Voltar
@@ -110,6 +115,7 @@ export default function ProfilePage() {
           </div>
         </div>
       </div>
+      <BackToTop />
     </div>
   )
 }

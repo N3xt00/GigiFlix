@@ -3,29 +3,33 @@
 import { useRef, useEffect, useCallback } from 'react'
 import { Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { useSearch } from '@/hooks/use-search'
-import { Suggestions } from '@/components/search/suggestions'
 
 interface SearchInputProps {
   placeholder?: string
   className?: string
+  value?: string
+  onChange?: (value: string) => void
 }
 
-export function SearchInput({ placeholder = 'Pesquisar filmes e séries', className }: SearchInputProps) {
+export function SearchInput({
+  placeholder = 'Pesquisar filmes e séries',
+  className,
+  value,
+  onChange,
+}: SearchInputProps) {
   const inputRef = useRef<HTMLInputElement>(null)
-  const { query, setQuery, results, loading } = useSearch()
 
   const handleChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
-      setQuery(event.target.value)
+      onChange?.(event.target.value)
     },
-    [setQuery]
+    [onChange]
   )
 
   const handleClear = useCallback(() => {
-    setQuery('')
+    onChange?.('')
     inputRef.current?.focus()
-  }, [setQuery])
+  }, [onChange])
 
   // Close suggestions when clicking outside
   useEffect(() => {
@@ -45,7 +49,7 @@ export function SearchInput({ placeholder = 'Pesquisar filmes e séries', classN
         <input
           ref={inputRef}
           type="search"
-          value={query}
+          value={value ?? ''}
           onChange={handleChange}
           placeholder={placeholder}
           className={cn(
@@ -53,7 +57,7 @@ export function SearchInput({ placeholder = 'Pesquisar filmes e séries', classN
             className
           )}
         />
-        {query && (
+        {(value ?? '') && (
           <button
             onClick={handleClear}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary transition-colors"
@@ -63,7 +67,6 @@ export function SearchInput({ placeholder = 'Pesquisar filmes e séries', classN
           </button>
         )}
       </div>
-      <Suggestions results={results} onSelect={() => {}} loading={loading} />
     </div>
   )
 }

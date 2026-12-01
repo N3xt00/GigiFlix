@@ -1,5 +1,7 @@
 import { SeriesDetails } from '@/components/details/series-details'
+import { SidebarNav } from '@/components/navigation/sidebar-nav'
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { tmdbClient } from '@/services/tmdb/client'
 
 export function metadata({ params }: { params: { id: string } }): Metadata {
@@ -16,6 +18,19 @@ export default async function SeriesDetailPage({
 }: {
   params: { id: string }
 }) {
-  const series = await tmdbClient.getTVDetails(params.id)
-  return <SeriesDetails series={series as any} />
+  let series: any
+  let credits: any
+  try {
+    series = await tmdbClient.getTVDetails(params.id)
+    credits = await tmdbClient.getTVCredits(params.id)
+  } catch {
+    notFound()
+  }
+  if (!series) notFound()
+  return (
+    <div className="min-h-screen bg-background-primary lg:ml-64">
+      <SidebarNav />
+      <SeriesDetails series={series} cast={credits.cast ?? []} />
+    </div>
+  )
 }

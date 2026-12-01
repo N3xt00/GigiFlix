@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
 import './globals.css'
-
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' })
+import { ToastProvider } from '@/components/ui/toast'
+import { PageLoader } from '@/components/ui/page-loader'
+import { OfflineIndicator } from '@/components/ui/offline-indicator'
+import { ErrorBoundary } from '@/components/ui/error-boundary'
 
 export const metadata: Metadata = {
   title: {
@@ -23,8 +24,14 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="pt-BR" className={inter.variable}>
-      <body>{children}</body>
+    <html lang="pt-BR">
+      <body>
+        <ToastProvider>
+          <PageLoader />
+          <OfflineIndicator />
+          <ErrorBoundary>{children}</ErrorBoundary>
+        </ToastProvider>
+      </body>
     </html>
   )
 }
