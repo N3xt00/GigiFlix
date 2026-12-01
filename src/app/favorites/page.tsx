@@ -4,7 +4,7 @@ import { BackToTop } from '@/components/layout/back-to-top'
 import { FavoritesClient } from '@/components/favorites/favorites-client'
 
 export const metadata = {
-  title: 'Minha lista | Streaming',
+  title: 'Minha lista | GigiFlix',
   description: 'Seus filmes e séries favoritos',
 }
 

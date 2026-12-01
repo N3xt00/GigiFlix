@@ -66,10 +66,10 @@ export function SidebarNav() {
           <div className="px-4 py-6 border-b border-border-subtle">
             <Link href="/" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded bg-accent-primary flex items-center justify-center">
-                <span className="text-white font-bold text-xs">S</span>
+                <span className="text-white font-bold text-xs">G</span>
               </div>
               <span className="font-bold text-xl tracking-tight">
-                Stream<span className="text-accent-primary">ing</span>
+                Gigi<span className="text-accent-primary">Flix</span>
               </span>
             </Link>
           </div>

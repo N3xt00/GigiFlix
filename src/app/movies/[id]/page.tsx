@@ -6,7 +6,7 @@ import { tmdbClient } from '@/services/tmdb/client'
 
 export function metadata({ params }: { params: { id: string } }): Metadata {
   return {
-    title: `Filme | Streaming Premium`,
+    title: `Filme | GigiFlix`,
     openGraph: {
       type: 'video.movie',
     },

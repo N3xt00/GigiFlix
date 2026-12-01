@@ -34,9 +34,9 @@ export function Header() {
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded bg-accent-primary flex items-center justify-center">
-              <span className="text-white font-bold text-xs">S</span>
+              <span className="text-white font-bold text-xs">G</span>
             </div>
-            <span className="font-bold text-xl tracking-tight">Stream<span className="text-accent-primary">ing</span></span>
+            <span className="font-bold text-xl tracking-tight">Gigi<span className="text-accent-primary">Flix</span></span>
           </Link>
 
           {/* Desktop navigation */}

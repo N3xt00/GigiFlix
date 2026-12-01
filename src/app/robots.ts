@@ -6,6 +6,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: '*',
       allow: '/',
     },
-    sitemap: 'https://streaming-premium.vercel.app/sitemap.xml',
+    sitemap: 'https://gigiflix.vercel.app/sitemap.xml',
   }
 }

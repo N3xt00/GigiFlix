@@ -4,7 +4,7 @@ import { BackToTop } from '@/components/layout/back-to-top'
 import { HistoryClient } from '@/components/history/history-client'
 
 export const metadata = {
-  title: 'Histórico | Streaming',
+  title: 'Histórico | GigiFlix',
   description: 'Seu histórico de exibição',
 }
 

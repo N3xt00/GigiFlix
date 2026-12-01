@@ -7,14 +7,14 @@ import { ErrorBoundary } from '@/components/ui/error-boundary'
 
 export const metadata: Metadata = {
   title: {
-    template: '%s | Streaming Premium',
-    default: 'Streaming Premium',
+    template: '%s | GigiFlix',
+    default: 'GigiFlix',
   },
   description: 'Plataforma de streaming premium, minimalista e cinematográfica.',
   openGraph: {
     type: 'website',
     locale: 'pt_BR',
-    siteName: 'Streaming Premium',
+    siteName: 'GigiFlix',
   },
 }
 

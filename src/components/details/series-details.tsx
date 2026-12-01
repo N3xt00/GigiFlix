@@ -37,7 +37,7 @@ export function SeriesDetails({ series, cast }: SeriesDetailsProps) {
   const backdropUrl = series.backdrop_path
     ? `${tmdbConfig.imageBaseUrl}/w1280${series.backdrop_path}`
     : null
-  const [selectedSeason, setSelectedSeason] = useState(series.currentSeason)
+  const [selectedSeason, setSelectedSeason] = useState(series.currentSeason ?? 1)
   const [episodes, setEpisodes] = useState(series.episodes ?? [])
 
   // Carrega os episódios da temporada selecionada via proxy do servidor (evita CORS do TMDB no browser)
@@ -125,24 +125,17 @@ export function SeriesDetails({ series, cast }: SeriesDetailsProps) {
 
           <div className="mb-6">
             <h3 className="text-lg font-semibold text-text-primary mb-3">Temporadas</h3>
-            <div className="flex gap-2 overflow-x-auto no-scrollbar mb-6">
+            <select
+              value={selectedSeason}
+              onChange={(e) => setSelectedSeason(parseInt(e.target.value))}
+              className="w-full px-4 py-2.5 rounded-md bg-background-card border border-border-subtle text-text-secondary focus:border-accent-primary focus:ring-1 focus:ring-accent-primary transition-colors text-sm"
+            >
               {(series.seasons ?? []).map((s) => (
-                <button
-                  key={s.season_number}
-                  onClick={() => setSelectedSeason(s.season_number)}
-                  data-season={s.season_number}
-                  className={`
-                    px-4 py-2 rounded bg-background-card border border-border-subtle
-                    text-sm ${selectedSeason === s.season_number
-                      ? 'bg-accent-primary text-white'
-                      : 'text-text-secondary hover:text-text-primary'
-                    } transition-colors
-                  `}
-                >
+                <option key={s.season_number} value={s.season_number}>
                   Temporada {s.season_number}
-                </button>
+                </option>
               ))}
-            </div>
+            </select>
           </div>
 
           <div className="mb-6">
@@ -154,8 +147,20 @@ export function SeriesDetails({ series, cast }: SeriesDetailsProps) {
                     key={ep.id}
                     className="flex gap-4 p-3 bg-background-card border border-border-subtle rounded-[var(--radius)]"
                   >
-                    <div className="flex-shrink-0 w-20 h-28 rounded-md bg-background-secondary flex items-center justify-center">
-                      <span className="text-[10px] text-text-muted">{ep.episode_number}</span>
+                    <div className="flex-shrink-0 relative w-24 h-16 rounded-md bg-background-secondary">
+                      {ep.still_path ? (
+                        <Image
+                          src={`${tmdbConfig.imageBaseUrl}/w300${ep.still_path}`}
+                          alt={ep.name}
+                          fill
+                          unoptimized
+                          className="object-cover rounded-md"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <span className="text-[10px] text-text-muted">{ep.episode_number}</span>
+                        </div>
+                      )}
                     </div>
                     <div className="flex-1">
                       <h4 className="font-medium text-text-primary">{ep.name}</h4>

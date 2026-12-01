@@ -6,7 +6,7 @@ import { tmdbClient } from '@/services/tmdb/client'
 
 export function metadata({ params }: { params: { id: string } }): Metadata {
   return {
-    title: `Série | Streaming Premium`,
+    title: `Série | GigiFlix`,
     openGraph: {
       type: 'video.tv_show',
     },
@@ -22,6 +22,8 @@ export default async function SeriesDetailPage({
   let credits: any
   try {
     series = await tmdbClient.getTVDetails(params.id)
+    // currentSeason não é retornado pela API TMDB; inicia na primeira temporada
+    if (!series.currentSeason) series.currentSeason = 1
     credits = await tmdbClient.getTVCredits(params.id)
   } catch {
     notFound()
