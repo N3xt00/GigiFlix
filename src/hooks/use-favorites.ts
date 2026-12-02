@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { createBrowserClientSupabase } from '@/services/supabase/browser'
 import type { Favorite } from '@/types/supabase'
 import { supabaseConfig } from '@/config/supabase'
@@ -27,6 +27,8 @@ export function useFavorites(): UseFavoritesReturn {
   const [favorites, setFavorites] = useState<Favorite[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Ref para evitar re-executar loadFavorites quando a função muda de referência
+  const loadFavoritesRef = useRef<() => Promise<void>>(() => Promise.resolve())
 
   const isConfigured = Boolean(supabaseConfig.url && supabaseConfig.anonKey)
 
@@ -66,6 +68,17 @@ export function useFavorites(): UseFavoritesReturn {
     }
   }, [supabase, isConfigured])
 
+  // Mantenha a referência atualizada para uso em operações otimísticas
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    loadFavoritesRef.current = loadFavorites
+  }, [loadFavorites])
+
+  // Carrega favoritos inicialmente (usa ref para não depender de loadFavorites)
+  useEffect(() => {
+    loadFavoritesRef.current()
+  }, [])
+
   // Recarrega favoritos quando a sessão de auth muda (login/logout)
   useEffect(() => {
     const {
@@ -80,10 +93,6 @@ export function useFavorites(): UseFavoritesReturn {
       subscription.unsubscribe()
     }
   }, [supabase, loadFavorites])
-
-  useEffect(() => {
-    loadFavorites()
-  }, [loadFavorites])
 
   const addFavorite = useCallback(
     async (content: {
@@ -101,20 +110,44 @@ export function useFavorites(): UseFavoritesReturn {
       } = await supabase.auth.getSession()
       if (!session?.user) throw new Error('Usuário não autenticado. Faça login para adicionar aos favoritos.')
 
-      const { error: err } = await supabase.from('favorites').insert([
-        {
-          user_id: session.user.id,
-          content_type: content.contentType,
-          content_id: content.contentId,
-          title: content.title,
-          poster_path: content.posterPath,
-        },
-      ])
+      // Estado otimístico: adiciona imediatamente antes de confirmar no servidor
+      const optimisticItem: Favorite = {
+        id: `optimistic-${Date.now()}`,
+        user_id: session.user.id,
+        content_type: content.contentType,
+        content_id: content.contentId,
+        title: content.title,
+        poster_path: content.posterPath,
+        created_at: new Date().toISOString(),
+      }
 
-      if (err) throw err
-      await loadFavorites()
+      setFavorites((prev) => {
+        if (prev.some((f) => f.content_id === content.contentId)) return prev
+        return [optimisticItem, ...prev]
+      })
+
+      try {
+        const { error: err } = await supabase.from('favorites').insert([
+          {
+            user_id: session.user.id,
+            content_type: content.contentType,
+            content_id: content.contentId,
+            title: content.title,
+            poster_path: content.posterPath,
+          },
+        ])
+
+        if (err) throw err
+
+        // Atualiza em segundo plano para pegar o ID real gerado pelo servidor (não bloqueia a UI)
+        loadFavoritesRef.current?.()
+      } catch (err) {
+        // Desfaz o estado otimístico em caso de falha
+        setFavorites((prev) => prev.filter((f) => f.id !== optimisticItem.id))
+        throw err
+      }
     },
-    [supabase, loadFavorites, isConfigured]
+    [supabase, isConfigured]
   )
 
   const removeFavorite = useCallback(
@@ -128,16 +161,28 @@ export function useFavorites(): UseFavoritesReturn {
       } = await supabase.auth.getSession()
       if (!session?.user) throw new Error('Usuário não autenticado. Faça login para gerenciar seus favoritos.')
 
-      const { error: err } = await supabase
-        .from('favorites')
-        .delete()
-        .eq('user_id', session.user.id)
-        .eq('content_id', contentId)
+      // Estado otimístico: remove imediatamente antes de confirmar no servidor
+      setFavorites((prev) => prev.filter((f) => f.content_id !== contentId))
 
-      if (err) throw err
-      await loadFavorites()
+      try {
+        const { error: err } = await supabase
+          .from('favorites')
+          .delete()
+          .eq('user_id', session.user.id)
+          .eq('content_id', contentId)
+
+        if (err) throw err
+
+        // Atualiza em segundo plano (não bloqueia a UI)
+        loadFavoritesRef.current?.()
+      } catch (err) {
+        // Recarrega para restaurar o estado real do servidor em caso de falha
+        await loadFavorites()
+        throw err
+      }
     },
-    [supabase, loadFavorites, isConfigured]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [supabase, isConfigured]
   )
 
   const isFavorite = useCallback(

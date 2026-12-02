@@ -1,6 +1,6 @@
 export interface VideoSource {
   url: string
-  type: 'hls' | 'mp4' | 'dash'
+  type: 'hls' | 'mp4' | 'dash' | 'iframe'
   title?: string
 }
 
@@ -13,6 +13,7 @@ export interface VideoProvider {
       episodeId?: string
       seasonNumber?: number
       episodeNumber?: number
+      contentType?: 'movie' | 'series'
     }
   ): Promise<VideoSource | null>
 }

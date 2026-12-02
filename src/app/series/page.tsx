@@ -21,6 +21,8 @@ type CatalogItem = {
   genre_ids?: number[]
 }
 
+const FILTER_MIN_RESULTS = 10
+
 function parseSearchParams(): { genre: number | null; type: 'all' | 'movie' | 'tv'; sort: string } {
   if (typeof window === 'undefined') {
     return { genre: null, type: 'tv', sort: 'popular' }
@@ -41,18 +43,36 @@ export default function SeriesPage() {
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [searchParams, setSearchParams] = useState<ReturnType<typeof parseSearchParams>>(() =>
-    parseSearchParams()
+    // Valores padrão seguros para SSR; sincronizados com a URL após o mount no cliente
+    ({ genre: null, type: 'tv', sort: 'popular' })
   )
+  // Estados de carregamento por filtro
+  const [filterMatches, setFilterMatches] = useState<CatalogItem[]>([])
+  const [filterLoadPage, setFilterLoadPage] = useState(1)
+  const [isFilterLoading, setIsFilterLoading] = useState(false)
+  const [filterTotalPages, setFilterTotalPages] = useState(1)
   const { favorites, addFavorite, removeFavorite } = useFavorites()
 
+  const fetchTMDBPage = useCallback(
+    async (pageNum: number): Promise<any> => {
+      const res = await fetch(`/api/tmdb?endpoint=popular-tv&page=${pageNum}`)
+      if (!res.ok) throw new Error('Falha ao carregar séries')
+      return await res.json()
+    },
+    []
+  )
+
   const fetchPopular = useCallback(
-    async (pageNum: number, append: boolean) => {
+    async (pageNum: number, append: boolean, signal?: AbortSignal) => {
+      if (signal?.aborted) return
       if (!append) setLoading(true)
       else setIsLoadingMore(true)
       try {
-        const res = await fetch(`/api/tmdb?endpoint=popular-tv&page=${pageNum}`)
+        const res = await fetch(`/api/tmdb?endpoint=popular-tv&page=${pageNum}`, { signal })
+        if (signal?.aborted) return
         if (!res.ok) throw new Error('Falha ao carregar séries')
         const data = await res.json()
+        if (signal?.aborted) return
         const newItems = data.results.map((s: any) => ({
           id: s.id,
           title: s.name,
@@ -61,30 +81,39 @@ export default function SeriesPage() {
           vote_average: s.vote_average,
           genre_ids: s.genre_ids,
         }))
+        if (signal?.aborted) return
         setItems((prev) => (append ? [...prev, ...newItems] : newItems))
         setTotalPages(data.total_pages ?? 1)
         if (!append) setLoading(false)
         setIsLoadingMore(false)
       } catch (err) {
+        if (signal?.aborted) return
         console.error(err)
-        setLoading(false)
-        setIsLoadingMore(false)
       }
     },
     []
   )
 
   // Carrega a página inicial (ou redefine ao mudar filtros de catálogo)
+  // Usa AbortController para cancelar requisições em voo ao mudar de filtro rapidamente
   useEffect(() => {
-    let cancelled = false
-    fetchPopular(1, false)
+    const controller = new AbortController()
+    fetchPopular(1, false, controller.signal)
     setPage(1)
-    return () => { cancelled = true }
+    return () => controller.abort()
   }, [searchParams.genre, searchParams.type, searchParams.sort, fetchPopular])
 
   useEffect(() => {
     setSearchParams(parseSearchParams())
   }, [])
+
+  // Reinicia estados de filtro quando os parâmetros de filtro mudam
+  useEffect(() => {
+    setFilterMatches([])
+    setFilterLoadPage(1)
+    setFilterTotalPages(1)
+    setIsFilterLoading(false)
+  }, [searchParams.genre, searchParams.sort])
 
   const isFavorite = useCallback(
     (id: number | string) =>
@@ -94,7 +123,10 @@ export default function SeriesPage() {
 
   const handleFavoriteToggle = useCallback(
     (id: number | string) => {
-      const item = items.find((i) => i.id === id)
+      // Procura o item em todas as fontes disponíveis:
+      // filterMatches (resultados do filtro, páginas 2+) e items (página atual bruta)
+      const item =
+        filterMatches.find((i) => i.id === id) ?? items.find((i) => i.id === id)
       const isFav = isFavorite(id)
       if (isFav) {
         removeFavorite(String(id))
@@ -107,7 +139,7 @@ export default function SeriesPage() {
         })
       }
     },
-    [items, isFavorite, addFavorite, removeFavorite]
+    [items, filterMatches, isFavorite, addFavorite, removeFavorite]
   )
 
   const { genre: selectedGenre, type: selectedType, sort: currentSort } = searchParams
@@ -116,7 +148,13 @@ export default function SeriesPage() {
     selectedGenre !== null ||
     currentSort !== 'popular'
 
-  // Filtros locais
+  // Verifica se um item atende aos filtros ativos
+  const matchesFilters = useCallback((item: CatalogItem): boolean => {
+    if (selectedGenre && !item.genre_ids?.includes(selectedGenre)) return false
+    return true
+  }, [selectedGenre])
+
+  // Filtros locais sobre os itens da página atual
   let filtered = useMemo(() => {
     let result = items
     if (selectedGenre) {
@@ -135,7 +173,47 @@ export default function SeriesPage() {
     })
   }, [filtered, currentSort])
 
-  const totalResults = filtered.length
+  // Carrega a próxima página da TMDB e acumula itens que atendem ao filtro.
+  // Continua enquanto não atingir FILTER_MIN_RESULTS ou enquanto houver páginas na TMDB.
+  const loadNextFilterPage = useCallback(async () => {
+    if (isFilterLoading) return
+    if (filterMatches.length >= FILTER_MIN_RESULTS) return
+    if (filterLoadPage > filterTotalPages) return
+    setIsFilterLoading(true)
+    try {
+      const data = await fetchTMDBPage(filterLoadPage)
+      const newItems = data.results.map((s: any) => ({
+        id: s.id,
+        title: s.name,
+        poster_path: s.poster_path,
+        release_date: s.first_air_date,
+        vote_average: s.vote_average,
+        genre_ids: s.genre_ids,
+      }))
+      const matches = newItems.filter(matchesFilters)
+      setFilterMatches((prev) => [...prev, ...matches])
+      setFilterTotalPages(data.total_pages ?? 1)
+      setFilterLoadPage(filterLoadPage + 1)
+      setIsFilterLoading(false)
+    } catch (err) {
+      console.error(err)
+      setIsFilterLoading(false)
+    }
+  }, [filterLoadPage, isFilterLoading, filterMatches.length, filterTotalPages, matchesFilters, fetchTMDBPage])
+
+  // Dispara carregamento de páginas enquanto não atingir o mínimo de resultados
+  // e ainda houver páginas na TMDB.
+  useEffect(() => {
+    if (!hasActiveFilters) return
+    if (isFilterLoading) return
+    if (filterMatches.length >= FILTER_MIN_RESULTS) return
+    if (filterLoadPage > filterTotalPages) return
+    loadNextFilterPage()
+  }, [hasActiveFilters, isFilterLoading, filterMatches.length, filterLoadPage, filterTotalPages, loadNextFilterPage])
+
+  const totalResults = hasActiveFilters ? filterMatches.length : filtered.length
+  const displayItems = hasActiveFilters ? filterMatches : filtered
+
   const hasMore = page < totalPages
 
   const updateParams = useCallback((updates: Partial<{ genre: number | null; type: 'all' | 'movie' | 'tv'; sort: string }>) => {
@@ -236,17 +314,40 @@ export default function SeriesPage() {
         />
 
         {/* Grid de séries */}
-        <CatalogGrid
-          items={filtered}
-          mediaType="series"
-          loading={loading}
-          empty={!loading && filtered.length === 0}
-          onFavorite={handleFavoriteToggle}
-          isFavorite={isFavorite}
-        />
+        {hasActiveFilters ? (
+          <>
+            {/* Carregando primeiro lote de resultados do filtro */}
+            {isFilterLoading && filterMatches.length === 0 && (
+              <div className="container-cinematic flex justify-center py-10">
+                <span className="flex items-center gap-2 text-text-secondary text-sm">
+                  Carregando resultados para o filtro…
+                </span>
+              </div>
+            )}
+            {filterMatches.length > 0 && (
+              <CatalogGrid
+                items={filterMatches}
+                mediaType="series"
+                loading={loading}
+                empty={false}
+                onFavorite={handleFavoriteToggle}
+                isFavorite={isFavorite}
+              />
+            )}
+          </>
+        ) : (
+          <CatalogGrid
+            items={filtered}
+            mediaType="series"
+            loading={loading}
+            empty={!loading && filtered.length === 0}
+            onFavorite={handleFavoriteToggle}
+            isFavorite={isFavorite}
+          />
+        )}
 
-        {/* Botão Carregar mais */}
-        {hasMore && !loading && !isLoadingMore && (
+        {/* Botão Carregar mais (sem filtro ativo) */}
+        {!hasActiveFilters && hasMore && !loading && !isLoadingMore && (
           <div className="container-cinematic flex justify-center py-10">
             <button
               onClick={handleLoadMore}
@@ -257,7 +358,22 @@ export default function SeriesPage() {
           </div>
         )}
 
-        {!hasMore && !loading && !isLoadingMore && items.length > 0 && (
+        {/* Botão Carregar mais (com filtro ativo - carrega mais páginas respeitando o filtro) */}
+        {hasActiveFilters && filterLoadPage <= filterTotalPages && !isFilterLoading && !isLoadingMore && (
+          <div className="container-cinematic flex justify-center py-10">
+            <button
+              onClick={loadNextFilterPage}
+              className="flex items-center gap-2 px-8 py-3 rounded-md bg-background-card border border-border-subtle text-text-primary font-medium hover:bg-background-elevated hover:text-accent-primary transition-colors"
+              disabled={filterMatches.length >= FILTER_MIN_RESULTS}
+            >
+              {filterMatches.length >= FILTER_MIN_RESULTS
+                ? 'Você já tem resultados suficientes'
+                : 'Carregar Mais'}
+            </button>
+          </div>
+        )}
+
+        {!hasActiveFilters && !hasMore && !loading && !isLoadingMore && items.length > 0 && (
           <div className="container-cinematic flex justify-center py-10">
             <span className="text-text-secondary text-sm">
               Você viu todas as {totalPages} páginas disponíveis.

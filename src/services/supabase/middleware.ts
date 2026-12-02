@@ -2,7 +2,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { supabaseConfig } from '@/config/supabase'
 
-const protectedRoutes = ['/profile', '/favorites', '/history']
+const protectedRoutes = ['/profile', '/favorites']
 const authRoutes = ['/login', '/signup']
 
 export async function middleware(request: NextRequest) {

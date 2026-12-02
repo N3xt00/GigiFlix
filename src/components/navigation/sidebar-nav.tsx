@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Film, Tv, Heart, Clock, User, Search, LogOut, Menu, X } from 'lucide-react'
+import { Home, Film, Tv, Heart, User, Search, LogOut, Menu, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { createBrowserClientSupabase } from '@/services/supabase/browser'
 
@@ -12,7 +12,6 @@ const navItems = [
   { href: '/movies', label: 'Filmes', icon: Film },
   { href: '/series', label: 'Séries', icon: Tv },
   { href: '/favorites', label: 'Minha lista', icon: Heart },
-  { href: '/history', label: 'Histórico', icon: Clock },
   { href: '/profile', label: 'Perfil', icon: User },
   { href: '/search', label: 'Busca', icon: Search },
 ]

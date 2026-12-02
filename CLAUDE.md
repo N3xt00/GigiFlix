@@ -123,13 +123,14 @@ npm run test          # Unitários + E2E
 - `name: string`
 - `isAvailable(): boolean`
 - `getVideoUrl(contentId, options?): Promise<VideoSource | null>`
+  - `options` aceita `episodeId`, `seasonNumber`, `episodeNumber`, `contentType`
 
 Provedores implementados:
 
-- **SuperflixProvider** (`src/services/video/superflix-provider.ts`) — `enabled = false`, lança erro descritivo se chamado. Desabilitado porque a documentação da SuperflixAPI retornou 403. Pronto para wiring quando docs/credenciais forem liberadas.
+- **SuperflixProvider** (`src/services/video/superflix-provider.ts`) — `enabled = true` apenas quando `SUPERFLIX_API_BASE_URL` está definido. Usa a documentação real da SuperflixAPI (`https://superflixapi.boats`): `/filme/{id}` para filmes, `/serie/{id}` ou `/serie/{id}/{temporada}/{episodio}` para séries. Não requer autenticação (sem `SUPERFLIX_API_KEY`). Retorna `VideoSource` com `type: 'iframe'` — o player renderiza um `<iframe>`. Desabilitado por padrão (fallback para o provedor de teste).
 - **TestVideoProvider** (`src/services/video/test-provider.ts`) — `isAvailable() = true`, retorna fonte MP4 de teste licenciada. Usado enquanto o Superflix não está configurado.
 
-O player usa `src/services/video/playback.ts` para salvar/ler progresso de reprodução (Supabase para autenticados, padrão delete+insert por limitação do `onConflict` no supabase-js 2.45.4).
+O player (`src/components/player/video-player.tsx`) renderiza `<video>` para hls/mp4/dash e `<iframe>` para fontes do tipo `iframe`.
 
 ## Autenticação e RLS
 
@@ -153,6 +154,6 @@ O player usa `src/services/video/playback.ts` para salvar/ler progresso de repro
 
 ## Decisões em aberto
 
-- SuperflixAPI adapter permanece desabilitado até que a documentação oficial esteja disponível (docs retornaram 403)
-- Fontes de vídeo de teste licenciadas são usadas para o player funcionar hoje
-- Nome/marca da plataforma ainda não definido pelo parceiro (logotipo minimalista baseado em texto)
+- Fontes de vídeo de teste licenciadas são usadas para o player funcionar hoje (provedor `test`).
+- SuperflixAPI agora tem um provider implementado (`src/services/video/superflix-provider.ts`) mas está **desabilitado por padrão**. Para habilitar: preencha `SUPERFLIX_API_BASE_URL` e `SUPERFLIX_API_KEY` no `.env.local` (documentação: https://superflixapi.lat/docs). A watch page (`src/app/watch/[contentId]/page.tsx`) faz fallback automático para o provedor de teste quando o Superflix não está disponível.
+- Se a SuperflixAPI retornar streams DASH, o player já tem branch condicional para DASH (`src/components/player/video-player.tsx`) com `dashjs` instalado como dependência.

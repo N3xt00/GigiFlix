@@ -170,6 +170,16 @@ export function SeriesDetails({ series, cast }: SeriesDetailsProps) {
                         {ep.runtime && <span>· {ep.runtime} min</span>}
                       </div>
                     </div>
+                    <button
+                      onClick={() =>
+                        router.push(
+                          `/watch/${series.id}?type=series&season=${ep.season_number}&episode=${ep.episode_number}`
+                        )
+                      }
+                      className="px-3 py-2 bg-accent-primary hover:bg-accent-secondary text-white rounded-md text-sm font-medium transition-colors"
+                    >
+                      Assistir
+                    </button>
                   </div>
                 ))}
             </div>
@@ -177,7 +187,7 @@ export function SeriesDetails({ series, cast }: SeriesDetailsProps) {
 
           <div className="flex gap-4">
             <button
-              onClick={() => router.push(`/watch/${series.id}`)}
+              onClick={() => router.push(`/watch/${series.id}?type=series`)}
               className="btn-primary px-8 py-3 flex items-center gap-2"
             >
               <Play size={18} strokeWidth={2} /> Assistir

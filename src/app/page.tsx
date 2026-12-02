@@ -4,8 +4,8 @@ import { BackToTop } from '@/components/layout/back-to-top'
 import { Hero } from '@/components/hero/hero'
 import { Section } from '@/components/catalog/section'
 import { Carousel } from '@/components/carousel/carousel'
-import { MovieCard } from '@/components/catalog/movie-card'
-import { SeriesCard } from '@/components/catalog/series-card'
+import { FavoriteMovieCard } from '@/components/catalog/favorite-movie-card'
+import { FavoriteSeriesCard } from '@/components/catalog/favorite-series-card'
 import { tmdbClient } from '@/services/tmdb/client'
 
 export default async function HomePage() {
@@ -26,6 +26,7 @@ export default async function HomePage() {
     voteAverage: m.vote_average,
     releaseDate: m.release_date,
     genres: m.genre_ids.map(() => '').slice(0, 3),
+    type: 'movie' as const,
   }))
 
   return (
@@ -41,7 +42,7 @@ export default async function HomePage() {
       <Section title="Em destaque">
         <Carousel
           items={allMovies.slice(5, 15).map((m) => (
-            <MovieCard
+            <FavoriteMovieCard
               key={m.id}
               movie={{
                 id: m.id,
@@ -59,7 +60,7 @@ export default async function HomePage() {
       <Section title="Filmes populares">
         <Carousel
           items={allMovies.slice(15, 30).map((m) => (
-            <MovieCard
+            <FavoriteMovieCard
               key={m.id}
               movie={{
                 id: m.id,
@@ -77,7 +78,7 @@ export default async function HomePage() {
       <Section title="Séries populares">
         <Carousel
           items={popularTV.results.slice(0, 10).map((s) => (
-            <SeriesCard
+            <FavoriteSeriesCard
               key={s.id}
               series={{
                 id: s.id,

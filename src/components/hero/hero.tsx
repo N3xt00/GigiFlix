@@ -15,6 +15,7 @@ export interface HeroItem {
   voteAverage: number
   releaseDate: string
   genres: string[]
+  type?: 'movie' | 'series'
 }
 
 interface HeroProps {
@@ -159,7 +160,7 @@ export function Hero({
           {/* Botões de ação */}
           <div className="flex flex-col sm:flex-row gap-3">
             <Link
-              href={`/watch/${item?.id ?? ''}`}
+              href={`/watch/${item?.id ?? ''}?type=${item?.type ?? 'movie'}`}
               className="flex-1 btn-primary px-6 py-3 text-base font-medium rounded-[var(--radius)]"
             >
               <Play size={18} strokeWidth={2} className="mr-2" />

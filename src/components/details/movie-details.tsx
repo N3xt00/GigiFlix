@@ -101,7 +101,7 @@ export function MovieDetails({ movie, cast }: MovieDetailsProps) {
 
           <div className="flex gap-4">
             <button
-              onClick={() => router.push(`/watch/${movie.id}`)}
+              onClick={() => router.push(`/watch/${movie.id}?type=movie`)}
               className="btn-primary px-8 py-3 flex items-center gap-2"
             >
               <Play size={18} strokeWidth={2} /> Assistir

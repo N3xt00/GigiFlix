@@ -21,6 +21,8 @@ type CatalogItem = {
   genre_ids?: number[]
 }
 
+const FILTER_MIN_RESULTS = 10
+
 function parseSearchParams(): {
   genre: number | null
   type: 'all' | 'movie' | 'tv'
@@ -51,18 +53,36 @@ export default function MoviesPage() {
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [searchParams, setSearchParams] = useState<ReturnType<typeof parseSearchParams>>(() =>
-    parseSearchParams()
+    // Valores padrão seguros para SSR; sincronizados com a URL após o mount no cliente
+    ({ genre: null, type: 'movie', sort: 'popular', year: '', minRating: '' })
   )
+  // Estados de carregamento por filtro
+  const [filterMatches, setFilterMatches] = useState<CatalogItem[]>([])
+  const [filterLoadPage, setFilterLoadPage] = useState(1)
+  const [isFilterLoading, setIsFilterLoading] = useState(false)
+  const [filterTotalPages, setFilterTotalPages] = useState(1)
   const { favorites, addFavorite, removeFavorite } = useFavorites()
 
+  const fetchTMDBPage = useCallback(
+    async (pageNum: number): Promise<any> => {
+      const res = await fetch(`/api/tmdb?endpoint=popular-movies&page=${pageNum}`)
+      if (!res.ok) throw new Error('Falha ao carregar filmes')
+      return await res.json()
+    },
+    []
+  )
+
   const fetchPopular = useCallback(
-    async (pageNum: number, append: boolean) => {
+    async (pageNum: number, append: boolean, signal?: AbortSignal) => {
+      if (signal?.aborted) return
       if (!append) setLoading(true)
       else setIsLoadingMore(true)
       try {
-        const res = await fetch(`/api/tmdb?endpoint=popular-movies&page=${pageNum}`)
+        const res = await fetch(`/api/tmdb?endpoint=popular-movies&page=${pageNum}`, { signal })
+        if (signal?.aborted) return
         if (!res.ok) throw new Error('Falha ao carregar filmes')
         const data = await res.json()
+        if (signal?.aborted) return
         const newItems = data.results.map((m: any) => ({
           id: m.id,
           title: m.title,
@@ -71,11 +91,13 @@ export default function MoviesPage() {
           vote_average: m.vote_average,
           genre_ids: m.genre_ids,
         }))
+        if (signal?.aborted) return
         setItems((prev) => (append ? [...prev, ...newItems] : newItems))
         setTotalPages(data.total_pages ?? 1)
         if (!append) setLoading(false)
         setIsLoadingMore(false)
       } catch (err) {
+        if (signal?.aborted) return
         console.error(err)
         setError('Não foi possível carregar os filmes. Tente novamente mais tarde.')
         setLoading(false)
@@ -86,16 +108,25 @@ export default function MoviesPage() {
   )
 
   // Carrega a página inicial (ou redefine ao mudar filtros de catálogo)
+  // Usa AbortController para cancelar requisições em voo ao mudar de filtro rapidamente
   useEffect(() => {
-    let cancelled = false
-    fetchPopular(1, false)
+    const controller = new AbortController()
+    fetchPopular(1, false, controller.signal)
     setPage(1)
-    return () => { cancelled = true }
+    return () => controller.abort()
   }, [searchParams.genre, searchParams.type, searchParams.sort, searchParams.year, searchParams.minRating, fetchPopular])
 
   useEffect(() => {
     setSearchParams(parseSearchParams())
   }, [])
+
+  // Reinicia estados de filtro quando os parâmetros de filtro mudam
+  useEffect(() => {
+    setFilterMatches([])
+    setFilterLoadPage(1)
+    setFilterTotalPages(1)
+    setIsFilterLoading(false)
+  }, [searchParams.genre, searchParams.year, searchParams.minRating, searchParams.sort])
 
   const isFavorite = useCallback(
     (id: number | string) =>
@@ -105,7 +136,10 @@ export default function MoviesPage() {
 
   const handleFavoriteToggle = useCallback(
     (id: number | string) => {
-      const item = items.find((i) => i.id === id)
+      // Procura o item em todas as fontes disponíveis:
+      // filterMatches (resultados do filtro, páginas 2+) e items (página atual bruta)
+      const item =
+        filterMatches.find((i) => i.id === id) ?? items.find((i) => i.id === id)
       const isFav = isFavorite(id)
       if (isFav) {
         removeFavorite(String(id))
@@ -118,7 +152,7 @@ export default function MoviesPage() {
         })
       }
     },
-    [items, isFavorite, addFavorite, removeFavorite]
+    [items, filterMatches, isFavorite, addFavorite, removeFavorite]
   )
 
   const { genre: selectedGenre, type: selectedType, sort: currentSort, year: filterYear, minRating: filterMinRating } = searchParams
@@ -130,7 +164,26 @@ export default function MoviesPage() {
     filterYear !== '' ||
     filterMinRating !== ''
 
-  // Filtros locais
+  // Verifica se um item atende a todos os filtros ativos
+  const matchesFilters = useCallback((item: CatalogItem): boolean => {
+    if (selectedGenre && !item.genre_ids?.includes(selectedGenre)) return false
+    if (filterYear) {
+      const y = parseInt(filterYear, 10)
+      if (!isNaN(y)) {
+        const d = item.release_date ? new Date(item.release_date).getFullYear() : null
+        if (d !== y) return false
+      }
+    }
+    if (filterMinRating) {
+      const r = parseFloat(filterMinRating)
+      if (!isNaN(r)) {
+        if ((item.vote_average ?? 0) < r) return false
+      }
+    }
+    return true
+  }, [selectedGenre, filterYear, filterMinRating])
+
+  // Filtros locais sobre os itens da página atual
   let filtered = useMemo(() => {
     let result = items
     if (selectedGenre) {
@@ -164,7 +217,48 @@ export default function MoviesPage() {
     })
   }, [filtered, currentSort])
 
-  const totalResults = filtered.length
+  // Carrega a próxima página da TMDB e acumula itens que atendem ao filtro.
+  // Não para por um limite máximo de páginas: continua enquanto não atingir
+  // FILTER_MIN_RESULTS ou enquanto houver páginas na TMDB.
+  const loadNextFilterPage = useCallback(async () => {
+    if (isFilterLoading) return
+    if (filterMatches.length >= FILTER_MIN_RESULTS) return
+    if (filterLoadPage > filterTotalPages) return
+    setIsFilterLoading(true)
+    try {
+      const data = await fetchTMDBPage(filterLoadPage)
+      const newItems = data.results.map((m: any) => ({
+        id: m.id,
+        title: m.title,
+        poster_path: m.poster_path,
+        release_date: m.release_date,
+        vote_average: m.vote_average,
+        genre_ids: m.genre_ids,
+      }))
+      const matches = newItems.filter(matchesFilters)
+      setFilterMatches((prev) => [...prev, ...matches])
+      setFilterTotalPages(data.total_pages ?? 1)
+      setFilterLoadPage(filterLoadPage + 1)
+      setIsFilterLoading(false)
+    } catch (err) {
+      console.error(err)
+      setIsFilterLoading(false)
+    }
+  }, [filterLoadPage, isFilterLoading, filterMatches.length, filterTotalPages, matchesFilters, fetchTMDBPage])
+
+  // Dispara carregamento de páginas enquanto não atingir o mínimo de resultados
+  // e ainda houver páginas na TMDB.
+  useEffect(() => {
+    if (!hasActiveFilters) return
+    if (isFilterLoading) return
+    if (filterMatches.length >= FILTER_MIN_RESULTS) return
+    if (filterLoadPage > filterTotalPages) return
+    loadNextFilterPage()
+  }, [hasActiveFilters, isFilterLoading, filterMatches.length, filterLoadPage, filterTotalPages, loadNextFilterPage])
+
+  const totalResults = hasActiveFilters ? filterMatches.length : filtered.length
+  const displayItems = hasActiveFilters ? filterMatches : filtered
+
   const hasMore = page < totalPages
 
   const updateParams = useCallback((updates: Partial<{
@@ -289,17 +383,40 @@ export default function MoviesPage() {
         </div>
 
         {/* Grid de filmes */}
-        <CatalogGrid
-          items={filtered}
-          mediaType="movie"
-          loading={loading}
-          empty={!loading && filtered.length === 0}
-          onFavorite={handleFavoriteToggle}
-          isFavorite={isFavorite}
-        />
+        {hasActiveFilters ? (
+          <>
+            {/* Carregando primeiro lote de resultados do filtro */}
+            {isFilterLoading && filterMatches.length === 0 && (
+              <div className="container-cinematic flex justify-center py-10">
+                <span className="flex items-center gap-2 text-text-secondary text-sm">
+                  Carregando resultados para o filtro…
+                </span>
+              </div>
+            )}
+            {filterMatches.length > 0 && (
+              <CatalogGrid
+                items={filterMatches}
+                mediaType="movie"
+                loading={loading}
+                empty={false}
+                onFavorite={handleFavoriteToggle}
+                isFavorite={isFavorite}
+              />
+            )}
+          </>
+        ) : (
+          <CatalogGrid
+            items={filtered}
+            mediaType="movie"
+            loading={loading}
+            empty={!loading && filtered.length === 0}
+            onFavorite={handleFavoriteToggle}
+            isFavorite={isFavorite}
+          />
+        )}
 
-        {/* Botão Carregar mais */}
-        {hasMore && !loading && !isLoadingMore && (
+        {/* Botão Carregar mais (sem filtro ativo) */}
+        {!hasActiveFilters && hasMore && !loading && !isLoadingMore && (
           <div className="container-cinematic flex justify-center py-10">
             <button
               onClick={handleLoadMore}
@@ -310,10 +427,25 @@ export default function MoviesPage() {
           </div>
         )}
 
-        {!hasMore && !loading && !isLoadingMore && items.length > 0 && (
+        {/* Botão Carregar mais (com filtro ativo - carrega mais páginas respeitando o filtro) */}
+        {hasActiveFilters && filterLoadPage <= filterTotalPages && !isFilterLoading && !isLoadingMore && (
+          <div className="container-cinematic flex justify-center py-10">
+            <button
+              onClick={loadNextFilterPage}
+              className="flex items-center gap-2 px-8 py-3 rounded-md bg-background-card border border-border-subtle text-text-primary font-medium hover:bg-background-elevated hover:text-accent-primary transition-colors"
+              disabled={filterMatches.length >= FILTER_MIN_RESULTS}
+            >
+              {filterMatches.length >= FILTER_MIN_RESULTS
+                ? 'Você já tem resultados suficientes'
+                : 'Carregar Mais'}
+            </button>
+          </div>
+        )}
+
+        {!hasActiveFilters && !hasMore && !loading && !isLoadingMore && items.length > 0 && (
           <div className="container-cinematic flex justify-center py-10">
             <span className="text-text-secondary text-sm">
-              Você viu todos os {totalPages} páginas disponíveis.
+              Você viu todas as {totalPages} páginas disponíveis.
             </span>
           </div>
         )}

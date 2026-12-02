@@ -65,6 +65,8 @@ export async function getPlaybackProgress(params: {
   contentType: 'movie' | 'series'
   contentId: string
   episodeId?: string | null
+  seasonNumber?: number | null
+  episodeNumber?: number | null
 }): Promise<PlaybackProgress | null> {
   const supabase = createServerClientSupabase()
 
