@@ -1,0 +1,16 @@
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Access-Control-Allow-Origin: *
+Age: 63458
+Cache-Control: public, max-age=0, must-revalidate
+Content-Disposition: inline; filename="index.html"
+Content-Length: 12840
+Content-Type: text/html; charset=utf-8
+Date: Thu, 10 Dec 2026 00:18:26 GMT
+Etag: "a871426ab49183696fabf6796f7d2dc8"
+Last-Modified: Wed, 09 Dec 2026 06:40:48 GMT
+Server: Vercel
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+X-Vercel-Cache: HIT
+X-Vercel-Id: gru1::xd84q-1796861906841-b7e554f70875
+

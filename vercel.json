@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "routes": [
+    { "src": "/assets/(.*)", "dest": "/assets/$1" },
+    { "src": "/services/(.*)", "dest": "/services/$1" },
+    { "src": "/favicon-96.png", "dest": "/favicon-96.png" },
+    { "src": "/logoGigiflix.png", "dest": "/logoGigiflix.png" },
+    { "src": "/404.html", "dest": "/404.html" },
+    { "src": "/(.*)", "dest": "/index.html" }
+  ]
+}
